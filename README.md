@@ -166,10 +166,18 @@ Veja o guia completo em [`dashboard/README_POWERBI.md`](dashboard/README_POWERBI
 - **Python** (pandas, openpyxl, sqlite3) — pipeline de dados
 - **SQL** — persistência e consultas analíticas
 - **Excel (openpyxl)** — relatório com fórmulas nativas, não valores fixos
-- **HTML/CSS/JS (Chart.js)** — dashboard interativo autocontido
+- **HTML/CSS/JS (Chart.js, embutido inline)** — dashboard 100% autocontido, funciona offline
 - **Anthropic API (Claude, tool use)** — agente de IA sobre os dados
 - **pytest** — testes automatizados
 - **SMTP** — automação de notificação por e-mail
+
+> **Nota sobre o dashboard HTML:** o Chart.js é embutido diretamente no
+> arquivo (`src/vendor/chart.umd.min.js` → injetado dentro de
+> `output/dashboard.html`), em vez de carregado via CDN. Isso evita telas
+> em branco quando o arquivo é aberto em ambientes sem internet, atrás de
+> proxy corporativo, ou em visualizadores sandboxed que bloqueiam scripts
+> externos — o `.html` gerado funciona sozinho, sem nenhuma dependência
+> externa.
 
 ---
 

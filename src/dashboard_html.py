@@ -1,10 +1,12 @@
 """
 dashboard_html.py
 ------------------
-Gera um dashboard HTML autocontido (output/dashboard.html) a partir do
-resultado da conciliação. Usa Chart.js via CDN para os gráficos e não
-depende de nenhum servidor — o arquivo pode ser aberto direto no
-navegador ou hospedado em GitHub Pages.
+Gera um dashboard HTML 100% autocontido (output/dashboard.html) a partir
+do resultado da conciliação. O Chart.js é embutido diretamente no HTML
+(a partir de src/vendor/chart.umd.min.js) em vez de carregado por CDN —
+assim o arquivo funciona offline, sem depender de internet, proxy
+corporativo ou de o navegador liberar scripts externos. Pode ser aberto
+direto no navegador ou hospedado em GitHub Pages.
 """
 
 from __future__ import annotations
@@ -20,13 +22,27 @@ from indicadores import KPIs, por_categoria
 
 logger = logging.getLogger("reconciliation.dashboard_html")
 
+CHARTJS_VENDOR_PATH = Path(__file__).parent / "vendor" / "chart.umd.min.js"
+
+
+def _ler_chartjs() -> str:
+    if not CHARTJS_VENDOR_PATH.exists():
+        raise FileNotFoundError(
+            f"Chart.js não encontrado em {CHARTJS_VENDOR_PATH}. "
+            "Baixe chart.umd.min.js (v4.4.4) e coloque em src/vendor/."
+        )
+    return CHARTJS_VENDOR_PATH.read_text(encoding="utf-8")
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Financial Reconciliation Engine — Dashboard</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+/* Chart.js v4.4.4 — embutido inline (não depende de CDN/internet) */
+{chartjs_lib}
+</script>
 <style>
   :root {{
     --azul: #1F4E78;
@@ -271,6 +287,7 @@ def gerar_dashboard_html(
     }
 
     html = TEMPLATE.format(
+        chartjs_lib=_ler_chartjs(),
         gerado_em=datetime.now().strftime("%d/%m/%Y %H:%M"),
         total_lancamentos=kpis.total_lancamentos,
         taxa_conciliacao_pct=kpis.taxa_conciliacao_pct,
