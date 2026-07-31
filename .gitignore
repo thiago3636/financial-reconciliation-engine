@@ -1,0 +1,19 @@
+# Ambiente Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Segredos (NUNCA versionar chaves reais)
+.env
+*.key
+
+# SO / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Log de execução local (regenerado a cada run, não precisa versionar)
+output/pipeline.log

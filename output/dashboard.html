@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Financial Reconciliation Engine — Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root {
+    --azul: #1F4E78;
+    --verde: #2E7D32;
+    --vermelho: #C00000;
+    --amarelo: #BF8F00;
+    --bg: #F5F7FA;
+    --card: #FFFFFF;
+    --texto: #2A2F36;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--bg);
+    color: var(--texto);
+    margin: 0;
+    padding: 32px;
+  }
+  header { margin-bottom: 24px; }
+  header h1 { margin: 0; color: var(--azul); font-size: 26px; }
+  header p { margin: 4px 0 0; color: #667; font-size: 13px; }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    border-left: 4px solid var(--azul);
+  }
+  .card.verde { border-left-color: var(--verde); }
+  .card.vermelho { border-left-color: var(--vermelho); }
+  .card.amarelo { border-left-color: var(--amarelo); }
+  .card .label { font-size: 12px; color: #778; text-transform: uppercase; letter-spacing: .05em; }
+  .card .valor { font-size: 28px; font-weight: 700; margin-top: 6px; }
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  .chart-box {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .chart-box h3 { margin: 0 0 12px; font-size: 14px; color: #445; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  thead th {
+    background: var(--azul);
+    color: white;
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  tbody td { padding: 8px 12px; font-size: 13px; border-bottom: 1px solid #eee; }
+  tbody tr:hover { background: #fafbfc; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge.CONCILIADO { background: #C6EFCE; color: #256029; }
+  .badge.DIVERGENCIA_VALOR { background: #FFC7CE; color: #9C0006; }
+  .badge.DIVERGENCIA_DATA { background: #FFEB9C; color: #7F6000; }
+  .badge.SOMENTE_ERP { background: #FFEB9C; color: #7F6000; }
+  .badge.SOMENTE_BANCO { background: #FFEB9C; color: #7F6000; }
+  footer { margin-top: 24px; font-size: 11px; color: #99a; text-align: center; }
+  .section-title { font-size: 15px; margin: 28px 0 12px; color: var(--azul); }
+  input[type=text] {
+    padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px;
+    width: 260px; margin-bottom: 12px; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Financial Reconciliation Engine</h1>
+  <p>Dashboard gerado em 31/07/2026 21:27 · 428 lançamentos analisados</p>
+</header>
+
+<div class="kpis">
+  <div class="card verde">
+    <div class="label">Taxa de Conciliação</div>
+    <div class="valor">76.64%</div>
+  </div>
+  <div class="card">
+    <div class="label">Total de Lançamentos</div>
+    <div class="valor">428</div>
+  </div>
+  <div class="card vermelho">
+    <div class="label">Divergências de Valor</div>
+    <div class="valor">16</div>
+  </div>
+  <div class="card amarelo">
+    <div class="label">Pendentes (ERP + Banco)</div>
+    <div class="valor">69</div>
+  </div>
+</div>
+
+<div class="charts">
+  <div class="chart-box">
+    <h3>Distribuição por Status</h3>
+    <canvas id="chartStatus"></canvas>
+  </div>
+  <div class="chart-box">
+    <h3>Divergências por Categoria</h3>
+    <canvas id="chartCategoria"></canvas>
+  </div>
+</div>
+
+<div class="section-title">Detalhe das Divergências</div>
+<input type="text" id="filtro" placeholder="Filtrar por documento ou contraparte..." onkeyup="filtrar()" />
+<table id="tabela">
+  <thead>
+    <tr>
+      <th>Documento</th><th>Status</th><th>Data ERP</th><th>Data Banco</th>
+      <th>Valor ERP</th><th>Valor Banco</th><th>Diferença</th><th>Contraparte</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+  <td>DOC-10328</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>23/05/2025</td>
+  <td>—</td>
+  <td>R$ 47.864,67</td>
+  <td>R$ -47.864,67</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10009</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>30/05/2025</td>
+  <td>—</td>
+  <td>R$ -47.292,85</td>
+  <td>—</td>
+  <td>R$ -47.292,85</td>
+  <td>ZENITH LOGISTICA LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10103</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>23/05/2025</td>
+  <td>—</td>
+  <td>R$ -46.347,92</td>
+  <td>R$ 46.347,92</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10175-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>18/05/2025</td>
+  <td>—</td>
+  <td>R$ 45.428,61</td>
+  <td>R$ -45.428,61</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10210</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>27/05/2025</td>
+  <td>—</td>
+  <td>R$ -45.383,76</td>
+  <td>—</td>
+  <td>R$ -45.383,76</td>
+  <td>APICE INDUSTRIA ME</td>
+</tr>
+<tr>
+  <td>DOC-10163</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>12/07/2025</td>
+  <td>—</td>
+  <td>R$ 43.723,02</td>
+  <td>R$ -43.723,02</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10015</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>03/07/2025</td>
+  <td>—</td>
+  <td>R$ -42.482,09</td>
+  <td>R$ 42.482,09</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10349</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>18/06/2025</td>
+  <td>—</td>
+  <td>R$ 41.761,33</td>
+  <td>R$ -41.761,33</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10022</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>14/05/2025</td>
+  <td>—</td>
+  <td>R$ -40.423,88</td>
+  <td>—</td>
+  <td>R$ -40.423,88</td>
+  <td>NORTE EMBALAGENS S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10131</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>04/06/2025</td>
+  <td>—</td>
+  <td>R$ 36.664,77</td>
+  <td>R$ -36.664,77</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10303</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>11/07/2025</td>
+  <td>—</td>
+  <td>R$ -36.275,08</td>
+  <td>—</td>
+  <td>R$ -36.275,08</td>
+  <td>PRIME EMBALAGENS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10066</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>25/06/2025</td>
+  <td>—</td>
+  <td>R$ -35.010,88</td>
+  <td>—</td>
+  <td>R$ -35.010,88</td>
+  <td>MASTER MATERIAIS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10346-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>29/06/2025</td>
+  <td>—</td>
+  <td>R$ -34.758,95</td>
+  <td>R$ 34.758,95</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10239</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>19/07/2025</td>
+  <td>—</td>
+  <td>R$ -34.658,61</td>
+  <td>R$ 34.658,61</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10395</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>20/05/2025</td>
+  <td>—</td>
+  <td>R$ -34.203,75</td>
+  <td>R$ 34.203,75</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10151</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>28/07/2025</td>
+  <td>—</td>
+  <td>R$ -31.244,68</td>
+  <td>R$ 31.244,68</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10165</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>24/07/2025</td>
+  <td>—</td>
+  <td>R$ -30.211,67</td>
+  <td>R$ 30.211,67</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10238</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>13/06/2025</td>
+  <td>—</td>
+  <td>R$ -28.728,24</td>
+  <td>R$ 28.728,24</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10056-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>05/05/2025</td>
+  <td>—</td>
+  <td>R$ -28.023,08</td>
+  <td>R$ 28.023,08</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10098</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>04/05/2025</td>
+  <td>—</td>
+  <td>R$ -27.701,87</td>
+  <td>R$ 27.701,87</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10105</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>01/06/2025</td>
+  <td>—</td>
+  <td>R$ 27.417,31</td>
+  <td>—</td>
+  <td>R$ 27.417,31</td>
+  <td>UNION MATERIAIS ME</td>
+</tr>
+<tr>
+  <td>DOC-10363</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>22/06/2025</td>
+  <td>—</td>
+  <td>R$ -26.816,17</td>
+  <td>—</td>
+  <td>R$ -26.816,17</td>
+  <td>NOVA MATERIAIS S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10179</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>27/07/2025</td>
+  <td>—</td>
+  <td>R$ -26.202,69</td>
+  <td>R$ 26.202,69</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10376-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>09/07/2025</td>
+  <td>—</td>
+  <td>R$ 25.220,74</td>
+  <td>R$ -25.220,74</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10345</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>28/06/2025</td>
+  <td>—</td>
+  <td>R$ -24.708,91</td>
+  <td>—</td>
+  <td>R$ -24.708,91</td>
+  <td>SUL EMBALAGENS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10307</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>05/07/2025</td>
+  <td>—</td>
+  <td>R$ -23.589,16</td>
+  <td>R$ 23.589,16</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10038</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>22/05/2025</td>
+  <td>—</td>
+  <td>R$ -23.387,93</td>
+  <td>—</td>
+  <td>R$ -23.387,93</td>
+  <td>PRIME MATERIAIS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10169</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>13/06/2025</td>
+  <td>—</td>
+  <td>R$ -22.559,66</td>
+  <td>—</td>
+  <td>R$ -22.559,66</td>
+  <td>BETA INDUSTRIA S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10154</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>21/07/2025</td>
+  <td>—</td>
+  <td>R$ -21.380,02</td>
+  <td>R$ 21.380,02</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10356</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>06/05/2025</td>
+  <td>—</td>
+  <td>R$ -21.154,37</td>
+  <td>—</td>
+  <td>R$ -21.154,37</td>
+  <td>NORTE LOGISTICA LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10419</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>30/06/2025</td>
+  <td>—</td>
+  <td>R$ -21.116,24</td>
+  <td>R$ 21.116,24</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10129</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>09/07/2025</td>
+  <td>—</td>
+  <td>R$ 21.096,76</td>
+  <td>R$ -21.096,76</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10088-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>29/05/2025</td>
+  <td>—</td>
+  <td>R$ -21.004,75</td>
+  <td>R$ 21.004,75</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10080</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>18/07/2025</td>
+  <td>—</td>
+  <td>R$ -20.569,55</td>
+  <td>—</td>
+  <td>R$ -20.569,55</td>
+  <td>HORIZONTE ALIMENTOS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10246</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>14/06/2025</td>
+  <td>—</td>
+  <td>R$ 20.002,82</td>
+  <td>—</td>
+  <td>R$ 20.002,82</td>
+  <td>RIO ALIMENTOS ME</td>
+</tr>
+<tr>
+  <td>DOC-10319</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>16/05/2025</td>
+  <td>—</td>
+  <td>R$ -18.318,37</td>
+  <td>R$ 18.318,37</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10230</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>06/07/2025</td>
+  <td>—</td>
+  <td>R$ -17.562,52</td>
+  <td>—</td>
+  <td>R$ -17.562,52</td>
+  <td>HORIZONTE SERVICOS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10143</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>05/06/2025</td>
+  <td>—</td>
+  <td>R$ -16.413,03</td>
+  <td>R$ 16.413,03</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10224</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>04/07/2025</td>
+  <td>—</td>
+  <td>R$ -15.003,02</td>
+  <td>R$ 15.003,02</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10109</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>03/05/2025</td>
+  <td>—</td>
+  <td>R$ -14.229,17</td>
+  <td>R$ 14.229,17</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10155</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>11/06/2025</td>
+  <td>—</td>
+  <td>R$ 14.187,65</td>
+  <td>—</td>
+  <td>R$ 14.187,65</td>
+  <td>MASTER MATERIAIS S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10134</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>28/07/2025</td>
+  <td>—</td>
+  <td>R$ 13.941,22</td>
+  <td>—</td>
+  <td>R$ 13.941,22</td>
+  <td>RIO ALIMENTOS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10124-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>05/05/2025</td>
+  <td>—</td>
+  <td>R$ -13.935,82</td>
+  <td>R$ 13.935,82</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10348</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>30/06/2025</td>
+  <td>—</td>
+  <td>R$ 13.887,29</td>
+  <td>R$ -13.887,29</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10262-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>22/07/2025</td>
+  <td>—</td>
+  <td>R$ -13.840,41</td>
+  <td>R$ 13.840,41</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10036</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>24/06/2025</td>
+  <td>—</td>
+  <td>R$ -13.478,39</td>
+  <td>R$ 13.478,39</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10113</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>28/05/2025</td>
+  <td>—</td>
+  <td>R$ 13.380,51</td>
+  <td>—</td>
+  <td>R$ 13.380,51</td>
+  <td>CENTRAL ALIMENTOS ME</td>
+</tr>
+<tr>
+  <td>DOC-10115</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>08/07/2025</td>
+  <td>—</td>
+  <td>R$ -13.275,80</td>
+  <td>—</td>
+  <td>R$ -13.275,80</td>
+  <td>ALFA ALIMENTOS ME</td>
+</tr>
+<tr>
+  <td>DOC-10257</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>09/05/2025</td>
+  <td>—</td>
+  <td>R$ -11.687,88</td>
+  <td>—</td>
+  <td>R$ -11.687,88</td>
+  <td>UNION COMERCIO ME</td>
+</tr>
+<tr>
+  <td>DOC-10114</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>25/05/2025</td>
+  <td>—</td>
+  <td>R$ -11.035,07</td>
+  <td>—</td>
+  <td>R$ -11.035,07</td>
+  <td>NOVA SERVICOS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10323</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>07/05/2025</td>
+  <td>—</td>
+  <td>R$ -10.948,39</td>
+  <td>R$ 10.948,39</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10200</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>24/07/2025</td>
+  <td>—</td>
+  <td>R$ 10.880,12</td>
+  <td>R$ -10.880,12</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10164</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>17/07/2025</td>
+  <td>—</td>
+  <td>R$ -10.629,37</td>
+  <td>—</td>
+  <td>R$ -10.629,37</td>
+  <td>PRIME EMBALAGENS ME</td>
+</tr>
+<tr>
+  <td>DOC-10178</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>05/05/2025</td>
+  <td>—</td>
+  <td>R$ -10.546,35</td>
+  <td>R$ 10.546,35</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10310</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>07/05/2025</td>
+  <td>—</td>
+  <td>R$ 8.309,00</td>
+  <td>R$ -8.309,00</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10414</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>01/06/2025</td>
+  <td>—</td>
+  <td>R$ -8.109,30</td>
+  <td>—</td>
+  <td>R$ -8.109,30</td>
+  <td>CENTRAL DISTRIBUIDORA EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10205</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>28/06/2025</td>
+  <td>—</td>
+  <td>R$ -7.682,03</td>
+  <td>—</td>
+  <td>R$ -7.682,03</td>
+  <td>GLOBAL TRANSPORTES LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10123</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>10/07/2025</td>
+  <td>—</td>
+  <td>R$ -7.640,09</td>
+  <td>R$ 7.640,09</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10245</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>27/06/2025</td>
+  <td>—</td>
+  <td>R$ -7.200,63</td>
+  <td>—</td>
+  <td>R$ -7.200,63</td>
+  <td>RIO COMERCIO S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10397</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>14/05/2025</td>
+  <td>—</td>
+  <td>R$ -4.327,17</td>
+  <td>—</td>
+  <td>R$ -4.327,17</td>
+  <td>RIO TECNOLOGIA EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10002</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>14/05/2025</td>
+  <td>—</td>
+  <td>R$ -4.310,02</td>
+  <td>—</td>
+  <td>R$ -4.310,02</td>
+  <td>RIO DISTRIBUIDORA LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10150</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>23/07/2025</td>
+  <td>—</td>
+  <td>R$ -3.730,53</td>
+  <td>R$ 3.730,53</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10412</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>24/06/2025</td>
+  <td>—</td>
+  <td>R$ -3.689,23</td>
+  <td>R$ 3.689,23</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10101</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>24/06/2025</td>
+  <td>—</td>
+  <td>R$ -3.449,58</td>
+  <td>R$ 3.449,58</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10252</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>19/07/2025</td>
+  <td>—</td>
+  <td>R$ 3.155,32</td>
+  <td>R$ -3.155,32</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10173-DUP</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>30/05/2025</td>
+  <td>—</td>
+  <td>R$ 1.347,43</td>
+  <td>R$ -1.347,43</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10075</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>26/05/2025</td>
+  <td>—</td>
+  <td>R$ -1.318,75</td>
+  <td>—</td>
+  <td>R$ -1.318,75</td>
+  <td>PRIME TECNOLOGIA LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10024</td>
+  <td><span class="badge SOMENTE_ERP">Somente ERP</span></td>
+  <td>11/06/2025</td>
+  <td>—</td>
+  <td>R$ 1.081,96</td>
+  <td>—</td>
+  <td>R$ 1.081,96</td>
+  <td>HORIZONTE TRANSPORTES ME</td>
+</tr>
+<tr>
+  <td>DOC-10211</td>
+  <td><span class="badge SOMENTE_BANCO">Somente Banco</span></td>
+  <td>—</td>
+  <td>11/06/2025</td>
+  <td>—</td>
+  <td>R$ -519,88</td>
+  <td>R$ 519,88</td>
+  <td>nan</td>
+</tr>
+<tr>
+  <td>DOC-10128</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>16/05/2025</td>
+  <td>16/05/2025</td>
+  <td>R$ 33.103,24</td>
+  <td>R$ 33.057,68</td>
+  <td>R$ 45,56</td>
+  <td>VETOR MATERIAIS ME</td>
+</tr>
+<tr>
+  <td>DOC-10279</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>18/05/2025</td>
+  <td>18/05/2025</td>
+  <td>R$ -37.969,35</td>
+  <td>R$ -37.924,62</td>
+  <td>R$ -44,73</td>
+  <td>ALFA TRANSPORTES ME</td>
+</tr>
+<tr>
+  <td>DOC-10267</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>24/06/2025</td>
+  <td>24/06/2025</td>
+  <td>R$ -33.155,25</td>
+  <td>R$ -33.111,68</td>
+  <td>R$ -43,57</td>
+  <td>MASTER TECNOLOGIA LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10381</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>14/05/2025</td>
+  <td>14/05/2025</td>
+  <td>R$ -25.241,84</td>
+  <td>R$ -25.200,60</td>
+  <td>R$ -41,24</td>
+  <td>PRIME LOGISTICA ME</td>
+</tr>
+<tr>
+  <td>DOC-10176</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>31/05/2025</td>
+  <td>31/05/2025</td>
+  <td>R$ -6.641,52</td>
+  <td>R$ -6.600,97</td>
+  <td>R$ -40,55</td>
+  <td>SUL TRANSPORTES EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10335</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>11/06/2025</td>
+  <td>11/06/2025</td>
+  <td>R$ -476,82</td>
+  <td>R$ -442,69</td>
+  <td>R$ -34,13</td>
+  <td>RIO LOGISTICA EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10003</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>28/05/2025</td>
+  <td>28/05/2025</td>
+  <td>R$ -24.331,25</td>
+  <td>R$ -24.297,13</td>
+  <td>R$ -34,12</td>
+  <td>ALFA ALIMENTOS S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10221</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>03/07/2025</td>
+  <td>03/07/2025</td>
+  <td>R$ 36.250,23</td>
+  <td>R$ 36.221,76</td>
+  <td>R$ 28,47</td>
+  <td>APICE EMBALAGENS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10396</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>16/06/2025</td>
+  <td>16/06/2025</td>
+  <td>R$ -4.529,25</td>
+  <td>R$ -4.510,91</td>
+  <td>R$ -18,34</td>
+  <td>GLOBAL TECNOLOGIA ME</td>
+</tr>
+<tr>
+  <td>DOC-10147</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>22/06/2025</td>
+  <td>22/06/2025</td>
+  <td>R$ 15.374,74</td>
+  <td>R$ 15.357,48</td>
+  <td>R$ 17,26</td>
+  <td>SUL MATERIAIS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10344</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>27/07/2025</td>
+  <td>27/07/2025</td>
+  <td>R$ -34.454,52</td>
+  <td>R$ -34.445,88</td>
+  <td>R$ -8,64</td>
+  <td>SUL COMERCIO EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10332</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>28/06/2025</td>
+  <td>28/06/2025</td>
+  <td>R$ -34.534,92</td>
+  <td>R$ -34.526,30</td>
+  <td>R$ -8,62</td>
+  <td>ALFA TRANSPORTES ME</td>
+</tr>
+<tr>
+  <td>DOC-10171</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>20/06/2025</td>
+  <td>20/06/2025</td>
+  <td>R$ 12.804,34</td>
+  <td>R$ 12.796,67</td>
+  <td>R$ 7,67</td>
+  <td>BETA TECNOLOGIA ME</td>
+</tr>
+<tr>
+  <td>DOC-10401</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>04/06/2025</td>
+  <td>04/06/2025</td>
+  <td>R$ 7.132,98</td>
+  <td>R$ 7.126,30</td>
+  <td>R$ 6,68</td>
+  <td>NOVA MATERIAIS ME</td>
+</tr>
+<tr>
+  <td>DOC-10237</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>29/05/2025</td>
+  <td>29/05/2025</td>
+  <td>R$ -7.564,13</td>
+  <td>R$ -7.562,41</td>
+  <td>R$ -1,72</td>
+  <td>GLOBAL COMERCIO LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10365</td>
+  <td><span class="badge DIVERGENCIA_VALOR">Divergência de Valor</span></td>
+  <td>08/07/2025</td>
+  <td>08/07/2025</td>
+  <td>R$ -2.616,03</td>
+  <td>R$ -2.614,44</td>
+  <td>R$ -1,59</td>
+  <td>RIO EMBALAGENS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10148</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>23/07/2025</td>
+  <td>29/07/2025</td>
+  <td>R$ -23.851,48</td>
+  <td>R$ -23.851,48</td>
+  <td>R$ 0,00</td>
+  <td>ALFA INDUSTRIA ME</td>
+</tr>
+<tr>
+  <td>DOC-10120</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>16/07/2025</td>
+  <td>22/07/2025</td>
+  <td>R$ -37.266,94</td>
+  <td>R$ -37.266,94</td>
+  <td>R$ 0,00</td>
+  <td>RIO TECNOLOGIA EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10031</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>09/05/2025</td>
+  <td>15/05/2025</td>
+  <td>R$ 41.283,55</td>
+  <td>R$ 41.283,55</td>
+  <td>R$ 0,00</td>
+  <td>BETA ALIMENTOS S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10067</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>13/07/2025</td>
+  <td>23/07/2025</td>
+  <td>R$ -12.338,47</td>
+  <td>R$ -12.338,47</td>
+  <td>R$ 0,00</td>
+  <td>VETOR MATERIAIS LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10127</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>08/05/2025</td>
+  <td>16/05/2025</td>
+  <td>R$ -38.077,28</td>
+  <td>R$ -38.077,28</td>
+  <td>R$ 0,00</td>
+  <td>CENTRAL EMBALAGENS ME</td>
+</tr>
+<tr>
+  <td>DOC-10153</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>20/07/2025</td>
+  <td>26/07/2025</td>
+  <td>R$ -47.876,83</td>
+  <td>R$ -47.876,83</td>
+  <td>R$ 0,00</td>
+  <td>VETOR COMERCIO EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10157</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>11/05/2025</td>
+  <td>16/05/2025</td>
+  <td>R$ -29.803,14</td>
+  <td>R$ -29.803,14</td>
+  <td>R$ 0,00</td>
+  <td>PRIME TECNOLOGIA S.A.</td>
+</tr>
+<tr>
+  <td>DOC-10288</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>06/05/2025</td>
+  <td>11/05/2025</td>
+  <td>R$ 4.036,51</td>
+  <td>R$ 4.036,51</td>
+  <td>R$ 0,00</td>
+  <td>UNION EMBALAGENS ME</td>
+</tr>
+<tr>
+  <td>DOC-10333</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>26/07/2025</td>
+  <td>30/07/2025</td>
+  <td>R$ -8.547,43</td>
+  <td>R$ -8.547,43</td>
+  <td>R$ 0,00</td>
+  <td>ZENITH MATERIAIS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10301</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>10/07/2025</td>
+  <td>20/07/2025</td>
+  <td>R$ -3.668,49</td>
+  <td>R$ -3.668,49</td>
+  <td>R$ 0,00</td>
+  <td>NORTE TECNOLOGIA ME</td>
+</tr>
+<tr>
+  <td>DOC-10315</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>23/05/2025</td>
+  <td>27/05/2025</td>
+  <td>R$ 43.795,14</td>
+  <td>R$ 43.795,14</td>
+  <td>R$ 0,00</td>
+  <td>MASTER ALIMENTOS ME</td>
+</tr>
+<tr>
+  <td>DOC-10347</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>28/05/2025</td>
+  <td>01/06/2025</td>
+  <td>R$ -2.317,12</td>
+  <td>R$ -2.317,12</td>
+  <td>R$ 0,00</td>
+  <td>MASTER COMERCIO LTDA</td>
+</tr>
+<tr>
+  <td>DOC-10360</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>03/07/2025</td>
+  <td>08/07/2025</td>
+  <td>R$ 46.674,09</td>
+  <td>R$ 46.674,09</td>
+  <td>R$ 0,00</td>
+  <td>UNION MATERIAIS ME</td>
+</tr>
+<tr>
+  <td>DOC-10378</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>28/05/2025</td>
+  <td>02/06/2025</td>
+  <td>R$ -21.970,06</td>
+  <td>R$ -21.970,06</td>
+  <td>R$ 0,00</td>
+  <td>ALFA EMBALAGENS EIRELI</td>
+</tr>
+<tr>
+  <td>DOC-10385</td>
+  <td><span class="badge DIVERGENCIA_DATA">Divergência de Data</span></td>
+  <td>22/05/2025</td>
+  <td>26/05/2025</td>
+  <td>R$ -24.068,22</td>
+  <td>R$ -24.068,22</td>
+  <td>R$ 0,00</td>
+  <td>RIO TRANSPORTES LTDA</td>
+</tr>
+  </tbody>
+</table>
+
+<footer>Financial Reconciliation Engine · Business Analyst Toolkit · gerado automaticamente, sem intervenção manual</footer>
+
+<script>
+const dadosStatus = {"labels": ["Conciliado", "Somente Banco", "Somente ERP", "Divergência de Valor", "Divergência de Data"], "valores": [328, 41, 28, 16, 15]};
+const dadosCategoria = {"labels": ["TARIFA BANCARIA", "RECEBIMENTO DE CARTAO", "RECEBIMENTO DE CLIENTE", "PAGAMENTO DE FORNECEDOR", "ESTORNO", "PAGAMENTO DE IMPOSTO", "TRANSFERENCIA ENTRE CONTAS", "PAGAMENTO DE FRETE"], "valores": [14, 14, 13, 11, 10, 10, 10, 9]};
+
+new Chart(document.getElementById('chartStatus'), {
+  type: 'doughnut',
+  data: {
+    labels: dadosStatus.labels,
+    datasets: [{ data: dadosStatus.valores, backgroundColor: ['#2E7D32','#C00000','#BF8F00','#5B8FB9','#8E7CC3'] }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+});
+
+new Chart(document.getElementById('chartCategoria'), {
+  type: 'bar',
+  data: {
+    labels: dadosCategoria.labels,
+    datasets: [{ label: 'Divergências', data: dadosCategoria.valores, backgroundColor: '#C00000' }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+function filtrar() {
+  const termo = document.getElementById('filtro').value.toUpperCase();
+  const linhas = document.querySelectorAll('#tabela tbody tr');
+  linhas.forEach(l => {
+    l.style.display = l.textContent.toUpperCase().includes(termo) ? '' : 'none';
+  });
+}
+</script>
+
+</body>
+</html>
