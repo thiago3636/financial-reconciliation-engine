@@ -1,5 +1,8 @@
 # 💰 Financial Reconciliation Engine
 
+<p align="center"><a href="https://conciliacao-thiago.streamlit.app/"><img src="https://static.streamlit.io/badges/streamlit_badge_black_white.svg" alt="Abrir no Streamlit"></a><br><b>🚀 <a href="https://conciliacao-thiago.streamlit.app/">Ver app ao vivo</a></b> — envie suas planilhas ou use a base de exemplo, ajuste as tolerâncias e baixe o Excel de divergências</p>
+
+
 Motor de conciliação financeira ponta a ponta: cruza lançamentos do ERP
 com o extrato bancário, identifica divergências, calcula KPIs, gera
 dashboards (Excel + HTML) e responde perguntas sobre os dados via IA —
